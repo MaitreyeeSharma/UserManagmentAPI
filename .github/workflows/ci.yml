@@ -1,0 +1,27 @@
+name: API CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      UserApi__Token: temporary-ci-only-token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - run: dotnet build
+      - run: |
+          dotnet run --no-build --no-launch-profile --urls http://127.0.0.1:5080 > /tmp/api.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true; cat /tmp/api.log' EXIT
+          for i in {1..30}; do
+            if curl -fsS -H "Authorization: Bearer $UserApi__Token" http://127.0.0.1:5080/api/users; then break; fi
+            sleep 1
+          done
+          python tests/smoke.py

@@ -1,68 +1,30 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using UserManagementAPI.Data;
 using UserManagementAPI.Models;
 
-namespace UserManagementAPI.Controllers
+namespace UserManagementAPI.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public sealed class UsersController(UserStore store) : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class UsersController : ControllerBase
+    [HttpGet]
+    public IActionResult GetUsers() => Ok(store.All());
+
+    [HttpGet("{id:int}")]
+    public IActionResult GetUser(int id) => store.Find(id) is { } user ? Ok(user) : NotFound();
+
+    [HttpPost]
+    public IActionResult CreateUser(UserRequest request)
     {
-        [HttpGet]
-        public IActionResult GetUsers() => Ok(UserStore.Users);
-
-        [HttpGet("{id}")]
-        public IActionResult GetUser(int id)
-        {
-            try
-            {
-                var user = UserStore.Users.FirstOrDefault(u => u.Id == id);
-                return user == null ? NotFound() : Ok(user);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { error = ex.Message });
-            }
-        }
-
-
-        //[HttpGet("{id}")]
-        //public IActionResult GetUser(int id)
-        //{
-        //    var user = UserStore.Users.FirstOrDefault(u => u.Id == id);
-        //    return user == null ? NotFound() : Ok(user);
-        //}
-
-        [HttpPost]
-        public IActionResult CreateUser(User user)
-        {
-            user.Id = UserStore.Users.Count + 1;
-            UserStore.Users.Add(user);
-            return CreatedAtAction(nameof(GetUser), new { id = user.Id }, user);
-
-            if (string.IsNullOrWhiteSpace(user.Name) || !user.Email.Contains("@"))
-                return BadRequest("Invalid name or email.");
-
-        }
-
-        [HttpPut("{id}")]
-        public IActionResult UpdateUser(int id, User updatedUser)
-        {
-            var user = UserStore.Users.FirstOrDefault(u => u.Id == id);
-            if (user == null) return NotFound();
-            user.Name = updatedUser.Name;
-            user.Email = updatedUser.Email;
-            return NoContent();
-        }
-
-        [HttpDelete("{id}")]
-        public IActionResult DeleteUser(int id)
-        {
-            var user = UserStore.Users.FirstOrDefault(u => u.Id == id);
-            if (user == null) return NotFound();
-            UserStore.Users.Remove(user);
-            return NoContent();
-        }
+        var user = store.Create(request);
+        return CreatedAtAction(nameof(GetUser), new { id = user.Id }, user);
     }
 
+    [HttpPut("{id:int}")]
+    public IActionResult UpdateUser(int id, UserRequest request) =>
+        store.Update(id, request) ? NoContent() : NotFound();
+
+    [HttpDelete("{id:int}")]
+    public IActionResult DeleteUser(int id) => store.Delete(id) ? NoContent() : NotFound();
 }

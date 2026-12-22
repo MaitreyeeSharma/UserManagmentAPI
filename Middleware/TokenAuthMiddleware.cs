@@ -1,21 +1,24 @@
-﻿namespace UserManagementAPI.Middleware
+using System.Security.Cryptography;
+using System.Text;
+
+namespace UserManagementAPI.Middleware;
+
+public sealed class TokenAuthMiddleware(RequestDelegate next, IConfiguration configuration)
 {
-    public class TokenAuthMiddleware
+    public async Task InvokeAsync(HttpContext context)
     {
-        private readonly RequestDelegate _next;
-        public TokenAuthMiddleware(RequestDelegate next) => _next = next;
-
-        public async Task InvokeAsync(HttpContext context)
+        var header = context.Request.Headers.Authorization.ToString();
+        var expected = configuration["UserApi:Token"] ?? "";
+        const string prefix = "Bearer ";
+        if (!header.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(expected) ||
+            !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(header[prefix.Length..]), Encoding.UTF8.GetBytes(expected)))
         {
-            var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Replace("Bearer ", "");
-            if (token != "valid-token")
-            {
-                context.Response.StatusCode = 401;
-                await context.Response.WriteAsync("Unauthorized");
-                return;
-            }
-            await _next(context);
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            context.Response.Headers.WWWAuthenticate = "Bearer";
+            await context.Response.WriteAsJsonAsync(new { error = "Unauthorized" });
+            return;
         }
+        await next(context);
     }
-
 }
