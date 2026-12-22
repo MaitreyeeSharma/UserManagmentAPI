@@ -1,5 +1,26 @@
 # User Management API
 
+## Problem
+
+Clients need to catch malformed or duplicate user records before submitting individual CRUD requests. Partial imports make retries and reconciliation difficult.
+
+```mermaid
+flowchart LR
+    N0["HTTP client"] --> N1["Token middleware"] --> N2["Controllers and DTOs"] --> N3["In-memory repository"]
+```
+
+## User import preflight
+
+Check a proposed batch locally. Email matching ignores case and outer spaces. This basic format check cannot detect existing server records and sends no requests.
+
+![User import preflight running locally with fictional input](review/preview.png)
+
+Download the repository and open [review/index.html](review/index.html) locally. Expand **Edit input records**, change the example JSON and select **Apply changes**. Filter the table to export just the visible rows. This standalone tool processes up to 500 records in memory and has no live connection to the main application.
+
+Run `node review/analysis.test.cjs` from the repository root to check the calculations and input validation with Node.js 22.
+
+## Project overview
+
 An ASP.NET Core Web API demonstrating CRUD endpoints, validation, dependency injection, middleware and an in-memory repository. This is a learning project, not a production identity service.
 
 ## Run locally
