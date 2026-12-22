@@ -1,26 +1,18 @@
+using UserManagementAPI.Data;
 using UserManagementAPI.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddSingleton<UserStore>();
+
+if (string.IsNullOrWhiteSpace(builder.Configuration["UserApi:Token"]))
+    throw new InvalidOperationException("Configure UserApi__Token before starting the API.");
 
 var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
 app.UseMiddleware<ErrorHandlingMiddleware>();
-app.UseMiddleware<TokenAuthMiddleware>();
 app.UseMiddleware<LoggingMiddleware>();
-
-app.UseAuthorization();
-
+app.UseMiddleware<TokenAuthMiddleware>();
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapControllers();
-
 app.Run();

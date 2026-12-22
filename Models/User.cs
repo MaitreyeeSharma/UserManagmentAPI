@@ -1,12 +1,14 @@
-﻿namespace UserManagementAPI.Models
+using System.ComponentModel.DataAnnotations;
+
+namespace UserManagementAPI.Models;
+
+public sealed record User(int Id, string Name, string Email);
+
+public sealed class UserRequest
 {
-    public class User
-    {
-        public int Id { get; set; }
-        public string ?Name { get; set; }
-        public string ?Email { get; set; }
-    }
+    [Required, StringLength(100, MinimumLength = 1)]
+    public string Name { get; init; } = "";
 
-
-
+    [Required, EmailAddress, StringLength(254)]
+    public string Email { get; init; } = "";
 }
